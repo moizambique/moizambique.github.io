@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://moizambique.github.io/sitemap.xml
