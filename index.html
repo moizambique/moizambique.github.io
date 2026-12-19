@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Muhammad Moiz Bukhari | Software &amp; Systems Engineer | Embedded C/C++, Python, Medical Device V&amp;V</title>
     <meta name="description" content="Muhammad Moiz Bukhari: software and systems engineer. Embedded C/C++ and Python test automation, medical device V&amp;V (FDA 21 CFR 820, ISO 13485, IEC 62304), ex-Abbott co-op, B.S. Computer Science (Honors, GPA 3.83). Open to software, systems, verification, and embedded roles.">
-    <meta name="keywords" content="Muhammad Moiz Bukhari, Moiz Bukhari, Software Engineer, Systems Engineer, Embedded Software Engineer, Verification Engineer, Test Engineer, Test Automation, V&amp;V, Medical Device V&amp;V, Embedded C/C++, Python, Arduino, Firmware, Class III Cardiac Device, FDA 21 CFR 820, ISO 13485, IEC 62304, Windchill PLM, IQ/OQ/PQ, FMEA, Human Factors, Signal Protocol, End-to-End Encryption, Infusion Pump, Requirements Traceability, Risk Analysis ISO 14971, pytest, CI/CD, IoT, REST API, React Native, Go, TypeScript, SQL, University of the Pacific, Abbott Laboratories, Entry Level Software Engineer, F-1 OPT, Stockton CA, California, Houston, Remote">
+    <meta name="keywords" content="Muhammad Moiz Bukhari, Moiz Bukhari, Software Engineer, Systems Engineer, Embedded Software Engineer, Verification Engineer, Test Engineer, Test Automation, V&amp;V, Medical Device V&amp;V, Embedded C/C++, Python, Arduino, Firmware, Class III Cardiac Device, FDA 21 CFR 820, ISO 13485, IEC 62304, Windchill PLM, IQ/OQ/PQ, FMEA, Human Factors, Signal Protocol, End-to-End Encryption, Infusion Pump, ARM Cortex-M, STM32, Renode emulation, Requirements Traceability, Risk Analysis ISO 14971, pytest, CI/CD, IoT, REST API, React Native, Go, TypeScript, SQL, University of the Pacific, Abbott Laboratories, Entry Level Software Engineer, F-1 OPT, Stockton CA, California, Houston, Remote">
     <meta name="author" content="Muhammad Moiz Bukhari">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <link rel="canonical" href="https://moizambique.github.io/">
@@ -774,8 +774,8 @@
                             <span class="project-tag">Medical Device V&amp;V</span>
                         </div>
                         <h3 class="project-title">Infusion Pump Controller &ndash; Simulated V&amp;V</h3>
-                        <p class="project-desc">Hardware-free medical device project: C++17 firmware logic behind a hardware abstraction layer, verified through a serial-style protocol with requirements-linked tests and CI.</p>
-                        <p class="project-result"><span>Result</span> <strong>15 of 15 requirements traced to 103 automated tests</strong>, and a mutation check that caught <strong>10 of 10</strong> deliberately injected bugs.</p>
+                        <p class="project-desc">Hardware-free medical device project: C++17 firmware behind a hardware abstraction layer, verified through a serial-style protocol with requirements-linked tests and CI, and run as ARM machine code on an emulated STM32.</p>
+                        <p class="project-result"><span>Result</span> <strong>15 of 15 requirements traced to 104 automated tests</strong>, passing on the desktop build and on <strong>emulated STM32F4 hardware</strong>, with 10 of 10 injected bugs caught.</p>
 
                         <div class="hover-hint">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -797,7 +797,7 @@
                                     <div class="expand-stat-label">Requirements traced</div>
                                 </div>
                                 <div class="expand-stat">
-                                    <div class="expand-stat-number">115</div>
+                                    <div class="expand-stat-number">117</div>
                                     <div class="expand-stat-label">Automated tests</div>
                                 </div>
                                 <div class="expand-stat">
@@ -810,7 +810,7 @@
                                 <h4>What I built</h4>
                                 <ul>
                                     <li>A <span class="highlight">pump controller state machine</span> with occlusion, air-in-line and battery alarms, exact integer dose accounting, and fail-safe motor control</li>
-                                    <li>A hardware abstraction layer so the same firmware logic can be tested with simulated sensors and fault injection</li>
+                                    <li>A hardware abstraction layer so the same firmware logic runs with simulated sensors on a laptop and on a bare-metal STM32F4 port (start-up code, linker script, polled UART)</li>
                                     <li>15 requirements linked to 7 hazards, with an ISO 14971-style risk table and an IEC 62304-inspired lifecycle plan</li>
                                 </ul>
                             </div>
@@ -818,7 +818,8 @@
                             <div class="expand-section">
                                 <h4>How it is verified</h4>
                                 <ul>
-                                    <li>12 C++ unit tests plus 103 black-box pytest cases driving the device over a UART-style text protocol</li>
+                                    <li>13 C++ unit tests plus 104 black-box pytest cases driving the device over a UART-style text protocol</li>
+                                    <li>The same suite runs against the firmware <span class="highlight">compiled for Cortex-M4 and emulated in Renode</span>, which caught a bug only visible on the target (newlib-nano printf has no %lld)</li>
                                     <li>A script that generates a <span class="highlight">requirements traceability matrix</span> and fails the build on any gap</li>
                                     <li>Randomised invariant tests, a mutation spot-check, and GitHub Actions CI with sanitizers and static analysis</li>
                                 </ul>
@@ -833,6 +834,8 @@
                                 <span class="tech-tag">Python</span>
                                 <span class="tech-tag">pytest</span>
                                 <span class="tech-tag">CMake</span>
+                                <span class="tech-tag">ARM Cortex-M4</span>
+                                <span class="tech-tag">Renode</span>
                                 <span class="tech-tag">GitHub Actions</span>
                                 <span class="tech-tag">Requirements Traceability</span>
                                 <span class="tech-tag">Risk Analysis</span>
