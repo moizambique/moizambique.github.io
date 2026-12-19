@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Muhammad Moiz Bukhari | Software &amp; Systems Engineer | Embedded C/C++, Python, Medical Device V&amp;V</title>
     <meta name="description" content="Muhammad Moiz Bukhari: software and systems engineer. Embedded C/C++ and Python test automation, medical device V&amp;V (FDA 21 CFR 820, ISO 13485, IEC 62304), ex-Abbott co-op, B.S. Computer Science (Honors, GPA 3.83). Open to software, systems, verification, and embedded roles.">
-    <meta name="keywords" content="Muhammad Moiz Bukhari, Moiz Bukhari, Software Engineer, Systems Engineer, Embedded Software Engineer, Verification Engineer, Test Engineer, Test Automation, V&amp;V, Medical Device V&amp;V, Embedded C/C++, Python, Arduino, Firmware, Class III Cardiac Device, FDA 21 CFR 820, ISO 13485, IEC 62304, Windchill PLM, IQ/OQ/PQ, FMEA, Human Factors, Signal Protocol, End-to-End Encryption, Infusion Pump, ARM Cortex-M, STM32, Renode emulation, Requirements Traceability, Risk Analysis ISO 14971, pytest, CI/CD, IoT, REST API, React Native, Go, TypeScript, SQL, University of the Pacific, Abbott Laboratories, Entry Level Software Engineer, F-1 OPT, Stockton CA, California, Houston, Remote">
+    <meta name="keywords" content="Muhammad Moiz Bukhari, Moiz Bukhari, Software Engineer, Systems Engineer, Embedded Software Engineer, Verification Engineer, Test Engineer, Test Automation, V&amp;V, Medical Device V&amp;V, Embedded C/C++, Python, Arduino, Firmware, Class III Cardiac Device, FDA 21 CFR 820, ISO 13485, IEC 62304, Windchill PLM, IQ/OQ/PQ, FMEA, Human Factors, Signal Protocol, End-to-End Encryption, Infusion Pump, ARM Cortex-M, STM32, Renode emulation, Firmware Update, A/B Bootloader, Fault Injection, Requirements Traceability, Risk Analysis ISO 14971, pytest, CI/CD, IoT, REST API, React Native, Go, TypeScript, SQL, University of the Pacific, Abbott Laboratories, Entry Level Software Engineer, F-1 OPT, Stockton CA, California, Houston, Remote">
     <meta name="author" content="Muhammad Moiz Bukhari">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <link rel="canonical" href="https://moizambique.github.io/">
@@ -378,6 +378,11 @@
             .projects-grid > .project-card:nth-child(2) .project-image img { height: auto; object-fit: contain; display: block; }
             .projects-grid > .project-card:nth-child(2) .project-image::after { display: none; }
             .projects-grid > .project-card:nth-child(2) .project-content { align-self: center; }
+            .projects-grid > .project-card:nth-child(3) { grid-column: 1 / -1; display: grid; grid-template-columns: 1.1fr 1fr; align-items: stretch; }
+            .projects-grid > .project-card:nth-child(3) .project-image { height: auto; min-height: 0; align-self: start; position: sticky; top: 100px; margin: 24px; border-radius: 16px; background: #0b0f19; }
+            .projects-grid > .project-card:nth-child(3) .project-image img { height: auto; object-fit: contain; display: block; }
+            .projects-grid > .project-card:nth-child(3) .project-image::after { display: none; }
+            .projects-grid > .project-card:nth-child(3) .project-content { align-self: center; }
         }
         @media (min-width: 1100px) { .skills-grid { grid-template-columns: repeat(4, 1fr); } .skill-category { padding: 26px; } }
         @media (min-width: 769px) and (max-width: 1099px) { .skills-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -830,6 +835,93 @@
 
                             <div class="project-links">
                                 <a href="https://github.com/moizambique/infusion-pump-vv" target="_blank" rel="noopener noreferrer">GitHub &rarr;</a>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Firmware update V&V -->
+                <article class="project-card" data-project="fwupdate">
+                    <div class="project-image">
+                        <img src="./fwupdate-powercut.jpg" alt="Terminal capture of the bootloader simulator: 97 tests passed, power cut during an update leaves the old firmware running, then an unconfirmed new image is rolled back after three boots" loading="lazy">
+                    </div>
+                    <div class="project-content">
+                        <div class="project-tags">
+                            <span class="project-tag">C++17</span>
+                            <span class="project-tag">Python</span>
+                            <span class="project-tag">Bootloader</span>
+                            <span class="project-tag">Fault Injection</span>
+                        </div>
+                        <h3 class="project-title">Fail-Safe Firmware Update &ndash; Simulated V&amp;V</h3>
+                        <p class="project-desc">A/B bootloader and update protocol for a two-slot device, with CRC-checked images, automatic rollback and downgrade protection, verified by cutting power at every flash operation.</p>
+                        <p class="project-result"><span>Result</span> <strong>Power cut at every flash write, and the device always booted a valid image.</strong> 12 requirements traced to 97 tests, with 12 of 12 injected bugs caught.</p>
+
+                        <div class="hover-hint">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
+                            </svg>
+                            Hover to expand
+                        </div>
+                        <div class="tap-hint">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                            Tap to expand
+                        </div>
+
+                        <div class="project-expand">
+                            <div class="expand-stats">
+                                <div class="expand-stat">
+                                    <div class="expand-stat-number">12</div>
+                                    <div class="expand-stat-label">Requirements traced</div>
+                                </div>
+                                <div class="expand-stat">
+                                    <div class="expand-stat-number">118</div>
+                                    <div class="expand-stat-label">Automated tests</div>
+                                </div>
+                                <div class="expand-stat">
+                                    <div class="expand-stat-number">12/12</div>
+                                    <div class="expand-stat-label">Injected bugs caught</div>
+                                </div>
+                            </div>
+
+                            <div class="expand-section">
+                                <h4>What I built</h4>
+                                <ul>
+                                    <li>A <span class="highlight">two-slot bootloader</span>: updates go only to the inactive slot, the image header is written last, and new images start pending</li>
+                                    <li>Automatic <span class="highlight">rollback</span> after 3 unconfirmed boots, strict anti-downgrade versioning, and CRC-32 checks on every commit and every boot</li>
+                                    <li>Boot state kept in an append-only, CRC-protected record log across two sectors, so a torn write never destroys the last good state</li>
+                                    <li>A NOR flash model where an interrupted erase is half done and an interrupted write is torn</li>
+                                </ul>
+                            </div>
+
+                            <div class="expand-section">
+                                <h4>How it is verified</h4>
+                                <ul>
+                                    <li><span class="highlight">Power cut at every single flash operation</span> of an update, of boot and confirm, and across the metadata rollover: the device must still boot and accept another update</li>
+                                    <li>21 C++ unit tests plus 97 black-box pytest cases, each tagged to a requirement, with a generated traceability matrix that fails the build on any gap</li>
+                                    <li>A mutation check injects 12 deliberate bugs. It exposed an untested metadata-CRC path, which led to a new requirement and test</li>
+                                    <li>GitHub Actions CI with sanitizers and static analysis</li>
+                                </ul>
+                            </div>
+
+                            <div class="expand-section">
+                                <p>Educational simulation. Images are CRC-checked but not signed. It is not a real medical device and makes no regulatory compliance claim.</p>
+                            </div>
+
+                            <div class="tech-stack-inline">
+                                <span class="tech-tag">C++17</span>
+                                <span class="tech-tag">Python</span>
+                                <span class="tech-tag">pytest</span>
+                                <span class="tech-tag">CMake</span>
+                                <span class="tech-tag">Fault Injection</span>
+                                <span class="tech-tag">Mutation Testing</span>
+                                <span class="tech-tag">GitHub Actions</span>
+                                <span class="tech-tag">Requirements Traceability</span>
+                            </div>
+
+                            <div class="project-links">
+                                <a href="https://github.com/moizambique/firmware-update-vv" target="_blank" rel="noopener noreferrer">GitHub &rarr;</a>
                             </div>
                         </div>
                     </div>
