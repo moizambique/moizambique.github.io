@@ -388,6 +388,21 @@
         @media (min-width: 769px) and (max-width: 1099px) { .skills-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-height: 820px), (max-width: 768px) { .scroll-indicator { display: none; } }
         :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+        /* ---- motion polish: squash toggle, magnetic CTAs, gliding nav pill, shimmer reveal ---- */
+        .nav-links { position: relative; }
+        .nav-links a { position: relative; z-index: 1; }
+        .nav-links a.is-active { color: var(--text); }
+        .nav-pill { position: absolute; z-index: 0; border-radius: 980px; background: var(--accent-glow); border: 1px solid rgba(41, 151, 255, 0.25); opacity: 0; pointer-events: none; transition: opacity 0.3s ease, left 0.5s cubic-bezier(0.16, 1, 0.3, 1), right 0.5s cubic-bezier(0.16, 1, 0.3, 1), top 0.3s ease, height 0.3s ease; }
+        .nav-pill.on { opacity: 1; }
+        .magnetic { position: relative; left: var(--mx, 0px); top: var(--my, 0px); }
+        .nav-cta.magnetic { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .magnetic .mag-label, .magnetic > svg { display: inline-block; translate: var(--lx, 0px) var(--ly, 0px); transition: translate 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+        .project-image.skel { background: linear-gradient(100deg, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.03) 70%) 0 0 / 250% 100%; animation: skelPulse 1.4s linear infinite; }
+        .project-image.skel img { -webkit-mask-image: linear-gradient(100deg, #000 40%, transparent 60%); mask-image: linear-gradient(100deg, #000 40%, transparent 60%); -webkit-mask-size: 260% 100%; mask-size: 260% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+        .project-image.skel.reveal img { animation: skelReveal 0.95s cubic-bezier(0.45, 0, 0.2, 1) forwards; }
+        @keyframes skelPulse { to { background-position: -250% 0; } }
+        @keyframes skelReveal { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
         @media (prefers-reduced-motion: reduce) {
             * { animation: none !important; transition: none !important; }
         }
@@ -1248,6 +1263,128 @@
             scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
             y: 200, ease: 'none'
         });
+    </script>
+    <script>
+    /* Motion polish. Everything here is cosmetic and skipped for reduced-motion users. */
+    (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        var EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+        // 1. Theme toggle squash: stretches as it flips, then lands round.
+        var toggle = document.getElementById('themeToggle');
+        if (toggle && !reduce && toggle.animate) {
+            toggle.addEventListener('click', function () {
+                toggle.animate([
+                    { scale: '1 1', offset: 0 },
+                    { scale: '1.32 0.74', offset: 0.28 },
+                    { scale: '0.86 1.16', offset: 0.55 },
+                    { scale: '1.06 0.96', offset: 0.78 },
+                    { scale: '1 1', offset: 1 }
+                ], { duration: 560, easing: 'ease-out' });
+            });
+        }
+
+        // 2. Magnetic CTAs: the button leans toward the cursor and the label leans further.
+        if (finePointer && !reduce) {
+            document.querySelectorAll('.hero-cta, .hero-cta-secondary, .nav-cta').forEach(function (el) {
+                Array.prototype.slice.call(el.childNodes).forEach(function (n) {
+                    if (n.nodeType === 3 && n.textContent.trim()) {
+                        var span = document.createElement('span');
+                        span.className = 'mag-label';
+                        span.textContent = n.textContent;
+                        el.replaceChild(span, n);
+                    }
+                });
+                el.classList.add('magnetic');
+                var reach = 70;
+                function move(e) {
+                    var r = el.getBoundingClientRect();
+                    var dx = e.clientX - (r.left + r.width / 2);
+                    var dy = e.clientY - (r.top + r.height / 2);
+                    var near = e.clientX > r.left - reach && e.clientX < r.right + reach && e.clientY > r.top - reach && e.clientY < r.bottom + reach;
+                    if (!near) return rest();
+                    var mx = Math.max(-10, Math.min(10, dx * 0.22));
+                    var my = Math.max(-8, Math.min(8, dy * 0.28));
+                    el.style.setProperty('--mx', mx + 'px');
+                    el.style.setProperty('--my', my + 'px');
+                    el.style.setProperty('--lx', mx * 0.7 + 'px');
+                    el.style.setProperty('--ly', my * 0.7 + 'px');
+                }
+                function rest() {
+                    ['--mx', '--my', '--lx', '--ly'].forEach(function (k) { el.style.removeProperty(k); });
+                }
+                window.addEventListener('pointermove', move, { passive: true });
+                el.addEventListener('pointerleave', rest);
+            });
+        }
+
+        // 3. Nav pill glide: the leading edge moves first, the trailing edge catches up.
+        var list = document.querySelector('.nav-links');
+        if (list && !reduce) {
+            var links = Array.prototype.slice.call(list.querySelectorAll('a'));
+            var pill = document.createElement('span');
+            pill.className = 'nav-pill';
+            list.appendChild(pill);
+            var activeLink = null, lastLeft = null;
+            function place(link) {
+                if (!link) { pill.classList.remove('on'); return; }
+                var padX = 12, padY = 6;
+                var left = link.offsetLeft - padX;
+                var right = list.offsetWidth - (link.offsetLeft + link.offsetWidth) - padX;
+                var movingRight = lastLeft === null || left >= lastLeft;
+                var fast = '0.26s', slow = '0.55s';
+                pill.style.transitionDuration = '0.3s, ' + (movingRight ? slow : fast) + ', ' + (movingRight ? fast : slow) + ', 0.3s, 0.3s';
+                if (lastLeft === null) pill.style.transitionDuration = '0s';
+                pill.style.left = left + 'px';
+                pill.style.right = right + 'px';
+                pill.style.top = link.offsetTop - padY + 'px';
+                pill.style.height = link.offsetHeight + padY * 2 + 'px';
+                if (lastLeft === null) { void pill.offsetWidth; }
+                pill.classList.add('on');
+                lastLeft = left;
+            }
+            links.forEach(function (a) {
+                a.addEventListener('mouseenter', function () { place(a); });
+                a.addEventListener('focus', function () { place(a); });
+            });
+            list.addEventListener('mouseleave', function () { place(activeLink); });
+            var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (!en.isIntersecting) return;
+                    var i = sections.indexOf(en.target);
+                    links.forEach(function (a) { a.classList.remove('is-active'); });
+                    activeLink = links[i];
+                    activeLink.classList.add('is-active');
+                    if (!list.matches(':hover')) place(activeLink);
+                });
+            }, { rootMargin: '-40% 0px -55% 0px' });
+            sections.forEach(function (sec) { if (sec) io.observe(sec); });
+            window.addEventListener('scroll', function () {
+                if (window.scrollY < 200 && activeLink) {
+                    activeLink.classList.remove('is-active'); activeLink = null;
+                    if (!list.matches(':hover')) place(null);
+                }
+            }, { passive: true });
+        }
+
+        // 4. Shimmer handoff: project images arrive through a sweeping shimmer instead of a hard swap.
+        var frames = Array.prototype.slice.call(document.querySelectorAll('.project-image'));
+        if (!reduce && frames.length) {
+            frames.forEach(function (f) { if (f.querySelector('img')) f.classList.add('skel'); });
+            var seen = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (!en.isIntersecting) return;
+                    seen.unobserve(en.target);
+                    var f = en.target, img = f.querySelector('img');
+                    function go() { setTimeout(function () { f.classList.add('reveal'); setTimeout(function () { f.classList.remove('skel', 'reveal'); }, 1000); }, 250); }
+                    if (img.complete && img.naturalWidth) go(); else { img.addEventListener('load', go); img.addEventListener('error', go); }
+                });
+            }, { threshold: 0.2 });
+            frames.forEach(function (f) { if (f.classList.contains('skel')) seen.observe(f); });
+        }
+    })();
     </script>
 </body>
 </html>
