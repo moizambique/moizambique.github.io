@@ -103,6 +103,7 @@
     <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root {
@@ -403,6 +404,44 @@
         .project-image.skel.reveal img { animation: skelReveal 0.95s cubic-bezier(0.45, 0, 0.2, 1) forwards; }
         @keyframes skelPulse { to { background-position: -250% 0; } }
         @keyframes skelReveal { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+
+        /* ---- immersive layer: loader, 3D hero, contour lines, HUD, kinetic titles, origin menu ---- */
+        #loader { position: fixed; inset: 0; z-index: 10000; background: var(--bg); color: var(--text); display: flex; flex-direction: column; justify-content: space-between; padding: 28px 32px 32px; clip-path: inset(0 0 0 0); transition: clip-path 0.95s cubic-bezier(0.76, 0, 0.24, 1); animation: loaderFailsafe 0s linear 6s forwards; font-family: 'SF Mono', 'Cascadia Mono', ui-monospace, monospace; }
+        #loader.done { clip-path: inset(0 0 100% 0); pointer-events: none; }
+        @keyframes loaderFailsafe { to { visibility: hidden; } }
+        .loader-top, .loader-bottom { display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+        .loader-word { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: clamp(64px, 16vw, 230px); font-weight: 700; letter-spacing: -0.055em; line-height: 0.88; overflow: hidden; padding-bottom: 0.06em; }
+        .loader-word span { display: inline-block; transform: translateY(105%); animation: loaderRise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards; }
+        .loader-word span:nth-child(2) { animation-delay: 0.18s; }
+        @keyframes loaderRise { to { transform: translateY(0); } }
+        .loader-count { font-size: clamp(28px, 4vw, 48px); color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+        .loader-bar { height: 2px; background: rgba(128, 128, 128, 0.25); margin: 18px 0; }
+        .loader-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+        @media (max-width: 1099px) { .hero-bg canvas.chip-gl { opacity: 0.2; } }
+        .hero-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        .hero-hud { position: absolute; right: clamp(24px, 4vw, 56px); bottom: 28px; z-index: 2; display: none; grid-template-columns: auto; gap: 8px; min-width: 250px; padding: 14px 16px; border: 1px solid rgba(128, 128, 128, 0.28); border-radius: 12px; background: var(--nav-bg-scrolled); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-family: 'SF Mono', 'Cascadia Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; }
+        .hud-row { display: flex; justify-content: space-between; gap: 18px; color: var(--text-secondary); }
+        .hud-row b { color: var(--text); font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+        .hud-dot { width: 7px; height: 7px; border-radius: 50%; background: #30d158; box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.6); animation: hudPulse 2s ease-out infinite; }
+        @keyframes hudPulse { 70% { box-shadow: 0 0 0 8px rgba(48, 209, 88, 0); } 100% { box-shadow: 0 0 0 0 rgba(48, 209, 88, 0); } }
+        @media (min-width: 1100px) {
+            .hero { align-items: flex-start; text-align: left; padding-left: clamp(48px, 7vw, 130px); padding-right: 24px; }
+            .hero-content { max-width: 720px; }
+            .hero h1 { font-size: clamp(44px, 5.6vw, 84px); }
+            .hero-subtitle { margin-left: 0; margin-right: 0; max-width: 580px; }
+            .hero-proof, .hero-ctas { justify-content: flex-start; }
+            .hero-hud { display: grid; }
+        }
+        @media (min-width: 1100px) and (max-height: 819px) { .hero-hud { display: none; } }
+
+        .kl { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+        .kl-in { display: inline-block; will-change: transform; }
+
+        .mobile-nav { transform: none; clip-path: circle(0px at var(--ox, 90%) var(--oy, -10px)); transition: clip-path 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease; }
+        .mobile-nav.open { clip-path: circle(160% at var(--ox, 90%) var(--oy, -10px)); }
+        .mobile-nav li { opacity: 0; translate: 0 14px; transition: opacity 0.4s ease, translate 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+        .mobile-nav.open li { opacity: 1; translate: 0 0; transition-delay: calc(var(--i, 0) * 55ms + 200ms); }
         @media (prefers-reduced-motion: reduce) {
             * { animation: none !important; transition: none !important; }
         }
@@ -410,6 +449,22 @@
 <base target="_blank">
 </head>
 <body>
+    <div id="loader" aria-hidden="true">
+        <div class="loader-top"><span>Muhammad Moiz Bukhari</span><span>Software &amp; Systems Engineer</span></div>
+        <div>
+            <div class="loader-word"><span>Moiz</span> <span>Bukhari</span></div>
+            <div class="loader-bar"><i id="loaderBar"></i></div>
+        </div>
+        <div class="loader-bottom"><span>Loading portfolio</span><span class="loader-count" id="loaderCount">0</span></div>
+    </div>
+    <script>
+        (function () {
+            var l = document.getElementById('loader');
+            var skip = false;
+            try { skip = sessionStorage.getItem('mbLoaded') === '1'; } catch (e) {}
+            if (skip || window.matchMedia('(prefers-reduced-motion: reduce)').matches) l.parentNode.removeChild(l);
+        })();
+    </script>
 
     <!-- Toast Notification -->
     <div class="toast-container" id="toastContainer">
@@ -499,6 +554,12 @@
             </div>
         </div>
         <div class="scroll-indicator"></div>
+        <aside class="hero-hud" aria-hidden="true">
+            <div class="hud-row"><span>Status</span><b><i class="hud-dot"></i>Open to work</b></div>
+            <div class="hud-row"><span>Auth</span><b>F-1 OPT &middot; STEM eligible</b></div>
+            <div class="hud-row"><span>Latest</span><b>Firmware update V&amp;V</b></div>
+            <div class="hud-row"><span>Focus</span><b>Embedded &middot; Test &middot; V&amp;V</b></div>
+        </aside>
     </section>
 
     <section id="about">
@@ -1205,7 +1266,7 @@
         gsap.to('.hero-cta-secondary', { opacity: 1, y: 0, duration: 1, delay: 1.05, ease: 'power3.out' });
         gsap.to('.scroll-indicator', { opacity: 1, duration: 1, delay: 1.3, ease: 'power3.out' });
 
-        gsap.utils.toArray('.section-eyebrow, .section-title, .section-desc').forEach((el) => {
+        gsap.utils.toArray('.section-eyebrow, .section-desc').forEach((el) => {
             gsap.from(el, {
                 scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' },
                 opacity: 0, y: 40, duration: 1, ease: 'power3.out'
@@ -1384,6 +1445,237 @@
             }, { threshold: 0.2 });
             frames.forEach(function (f) { if (f.classList.contains('skel')) seen.observe(f); });
         }
+    })();
+    </script>
+    <script>
+    /* Immersive layer: loader, 3D chip hero with contour lines, kinetic titles, origin-aware menu. */
+    (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var root = document.documentElement;
+        function cssVar(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+
+        // ---- Loader: counts up, then lifts away. GSAP intro waits for it. ----
+        var loader = document.getElementById('loader');
+        if (loader) {
+            if (window.gsap) gsap.globalTimeline.pause();
+            var countEl = document.getElementById('loaderCount'), barEl = document.getElementById('loaderBar');
+            var start = performance.now(), MIN = 1300, done = false, loaded = document.readyState === 'complete';
+            window.addEventListener('load', function () { loaded = true; });
+            (function tick(now) {
+                var k = Math.min(1, (now - start) / MIN);
+                var shown = loaded ? k : Math.min(k, 0.9);
+                var eased = 1 - Math.pow(1 - shown, 3);
+                countEl.textContent = Math.round(eased * 100);
+                barEl.style.width = eased * 100 + '%';
+                if (k >= 1 && loaded && !done) {
+                    done = true;
+                    countEl.textContent = '100'; barEl.style.width = '100%';
+                    setTimeout(function () {
+                        loader.classList.add('done');
+                        if (window.gsap) setTimeout(function () { gsap.globalTimeline.resume(); }, 350);
+                        try { sessionStorage.setItem('mbLoaded', '1'); } catch (e) {}
+                        setTimeout(function () { if (loader.parentNode) loader.parentNode.removeChild(loader); }, 1200);
+                    }, 250);
+                    return;
+                }
+                requestAnimationFrame(tick);
+            })(start);
+        }
+
+        // ---- Kinetic section titles: each line rises through a mask ----
+        if (!reduce && window.gsap && window.ScrollTrigger) {
+            document.querySelectorAll('.section-title').forEach(function (title) {
+                var lines = title.innerHTML.split(/<br\s*\/?>/i);
+                title.innerHTML = lines.map(function (l) { return '<span class="kl"><span class="kl-in">' + l + '</span></span>'; }).join('');
+                var inners = title.querySelectorAll('.kl-in');
+                gsap.set(inners, { yPercent: 108 });
+                gsap.to(inners, {
+                    yPercent: 0, duration: 1.15, ease: 'power4.out', stagger: 0.12,
+                    scrollTrigger: { trigger: title, start: 'top 88%', toggleActions: 'play none none none' }
+                });
+            });
+        }
+
+        // ---- Origin-aware mobile menu: grows from the button that opened it ----
+        var menuBtn = document.getElementById('menuToggle'), mobileNav = document.getElementById('mobileNav');
+        if (menuBtn && mobileNav) {
+            Array.prototype.forEach.call(mobileNav.querySelectorAll('li'), function (li, i) { li.style.setProperty('--i', i); });
+            menuBtn.addEventListener('click', function () {
+                var b = menuBtn.getBoundingClientRect(), n = mobileNav.getBoundingClientRect();
+                mobileNav.style.setProperty('--ox', (b.left + b.width / 2) + 'px');
+                mobileNav.style.setProperty('--oy', (b.top + b.height / 2 - n.top) + 'px');
+            }, true);
+        }
+
+        // ---- 3D chip hero with animated contour lines ----
+        var hero = document.querySelector('.hero'), host = document.querySelector('.hero-bg');
+        if (!hero || !host) return;
+        function boot() {
+            var THREE = window.THREE;
+            if (!THREE) return;
+            var renderer;
+            try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); } catch (e) { return; }
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+            var contour = document.createElement('canvas');
+            var cx2 = contour.getContext('2d');
+            host.appendChild(contour);
+            renderer.domElement.className = 'chip-gl';
+            host.appendChild(renderer.domElement);
+
+            var scene = new THREE.Scene();
+            var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+            camera.position.set(0, 0, 9);
+
+            var accent = new THREE.Color(cssVar('--accent') || '#2997ff');
+            var keyLight = new THREE.DirectionalLight(0xffffff, 1.15); keyLight.position.set(3, 5, 4); scene.add(keyLight);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+            var accentLight = new THREE.PointLight(accent, 1.6, 20); accentLight.position.set(-3.5, 2, 3); scene.add(accentLight);
+            var rim = new THREE.PointLight(0x8fb8ff, 0.9, 20); rim.position.set(3.5, -2, -3); scene.add(rim);
+
+            var chip = new THREE.Group(); scene.add(chip);
+            var body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.34, 2.6), new THREE.MeshStandardMaterial({ color: 0x1b1d22, metalness: 0.55, roughness: 0.38 }));
+            chip.add(body);
+            var lid = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 2.2), new THREE.MeshStandardMaterial({ color: 0x2a2d35, metalness: 0.7, roughness: 0.25 }));
+            lid.position.y = 0.2; chip.add(lid);
+
+            // Marking and circuit traces drawn on a canvas texture so they follow the theme accent.
+            var tex = document.createElement('canvas'); tex.width = tex.height = 512;
+            var texCtx = tex.getContext('2d');
+            var texture = new THREE.CanvasTexture(tex);
+            function paintMarking() {
+                var c = cssVar('--accent') || '#2997ff';
+                texCtx.clearRect(0, 0, 512, 512);
+                var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+                texCtx.strokeStyle = c; texCtx.fillStyle = c; texCtx.lineWidth = 3; texCtx.globalAlpha = 0.55; texCtx.lineCap = 'round';
+                for (var side = 0; side < 4; side++) {
+                    texCtx.save(); texCtx.translate(256, 256); texCtx.rotate(side * Math.PI / 2); texCtx.translate(-256, -256);
+                    for (var i = 0; i < 9; i++) {
+                        var x = 70 + i * 46, y = 496, len = 40 + rnd() * 90, bend = (rnd() > 0.5 ? 1 : -1) * (24 + rnd() * 30);
+                        texCtx.beginPath(); texCtx.moveTo(x, y); texCtx.lineTo(x, y - len); texCtx.lineTo(x + bend, y - len - Math.abs(bend)); texCtx.stroke();
+                        texCtx.beginPath(); texCtx.arc(x + bend, y - len - Math.abs(bend), 5, 0, 6.3); texCtx.fill();
+                    }
+                    texCtx.restore();
+                }
+                texCtx.globalAlpha = 1; texCtx.lineWidth = 4; texCtx.strokeRect(150, 150, 212, 212);
+                texCtx.fillStyle = '#f5f5f7'; texCtx.font = '700 92px -apple-system, Segoe UI, sans-serif'; texCtx.textAlign = 'center'; texCtx.textBaseline = 'middle';
+                texCtx.fillText('MB', 256, 238);
+                texCtx.font = '500 20px ui-monospace, Consolas, monospace'; texCtx.fillStyle = c; texCtx.fillText('ARM CORTEX-M4', 256, 300);
+                texCtx.fillStyle = '#f5f5f7'; texCtx.beginPath(); texCtx.arc(176, 176, 8, 0, 6.3); texCtx.fill();
+                texture.needsUpdate = true;
+            }
+            paintMarking();
+            var marking = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 2.15), new THREE.MeshBasicMaterial({ map: texture, transparent: true }));
+            marking.rotation.x = -Math.PI / 2; marking.position.y = 0.228; chip.add(marking);
+
+            // 64 pins that fly outward as you scroll.
+            var PER = 16, pinGeo = new THREE.BoxGeometry(0.09, 0.05, 0.34);
+            var pins = new THREE.InstancedMesh(pinGeo, new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.9, roughness: 0.3 }), PER * 4);
+            var pinBase = [], dummy = new THREE.Object3D();
+            for (var sd = 0; sd < 4; sd++) {
+                for (var k = 0; k < PER; k++) {
+                    var along = -1.1 + (2.2 / (PER - 1)) * k;
+                    var nx = [0, 0, 1, -1][sd], nz = [1, -1, 0, 0][sd];
+                    pinBase.push({ x: nz !== 0 ? along : nx * 1.45, z: nz !== 0 ? nz * 1.45 : along, nx: nx, nz: nz, rot: nx !== 0 ? Math.PI / 2 : 0 });
+                }
+            }
+            chip.add(pins);
+
+            var P = 140, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(P * 3);
+            for (var q = 0; q < P; q++) { var r = 3 + Math.random() * 3.5, a = Math.random() * 6.283; pPos[q * 3] = Math.cos(a) * r; pPos[q * 3 + 1] = (Math.random() - 0.5) * 4; pPos[q * 3 + 2] = Math.sin(a) * r - 1; }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            var dust = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: accent, size: 0.035, transparent: true, opacity: 0.7 }));
+            scene.add(dust);
+
+            var W = 1, H = 1, wide = true, baseScale = 1, anchorX = 0, anchorY = 0, contourX = 0.62;
+            function layout() {
+                W = host.clientWidth; H = host.clientHeight;
+                renderer.setSize(W, H, false);
+                var dpr = Math.min(window.devicePixelRatio || 1, 2);
+                contour.width = W * dpr; contour.height = H * dpr; cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+                camera.aspect = W / H; camera.updateProjectionMatrix();
+                wide = W >= 1100;
+                var visH = 2 * 9 * Math.tan(16 * Math.PI / 180), visW = visH * camera.aspect, ppu = W / visW;
+                if (wide) {
+                    // Fit the chip into the free space to the right of the text column.
+                    var padL = Math.max(48, Math.min(130, window.innerWidth * 0.07)), textRight = padL + 620, region = W - textRight - 24;
+                    baseScale = Math.min(1, region * 0.92 / (3.5 * ppu));
+                    anchorX = ((textRight + region / 2) / W - 0.5) * visW; anchorY = 0;
+                    contourX = (textRight + region / 2) / W;
+                } else { baseScale = Math.min(0.85, visW / 3.4); anchorX = 0; anchorY = visH * 0.26; contourX = 0.5; }
+                if (reduce) draw(1500);
+            }
+
+            var mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+            window.addEventListener('pointermove', function (e) { mouse.tx = e.clientX / window.innerWidth * 2 - 1; mouse.ty = e.clientY / window.innerHeight * 2 - 1; }, { passive: true });
+
+            function drawContours(t) {
+                cx2.clearRect(0, 0, W, H);
+                var ox = W * contourX, oy = wide ? H * 0.5 : H * 0.3;
+                ox += mouse.x * 18; oy += mouse.y * 12;
+                var txt = cssVar('--text') || '#f5f5f7', acc = cssVar('--accent') || '#2997ff';
+                var rings = 15, step = Math.max(W, H) * 0.058, light = root.getAttribute('data-theme') === 'light';
+                cx2.lineWidth = 1;
+                for (var i = 0; i < rings; i++) {
+                    var base = 90 + i * step, alpha = (light ? 0.16 : 0.12) * (1 - i / (rings + 2));
+                    cx2.beginPath();
+                    for (var s = 0; s <= 140; s++) {
+                        var th = s / 140 * Math.PI * 2;
+                        var rr = base * (1 + 0.07 * Math.sin(3 * th + t * 0.35 + i * 0.45) + 0.045 * Math.sin(5 * th - t * 0.24 + i * 0.8) + 0.03 * Math.sin(2 * th + t * 0.18 + mouse.x));
+                        var x = ox + Math.cos(th) * rr, y = oy + Math.sin(th) * rr * 0.86;
+                        if (s === 0) cx2.moveTo(x, y); else cx2.lineTo(x, y);
+                    }
+                    cx2.closePath();
+                    if (i === 2) { cx2.setLineDash([2, 7]); cx2.strokeStyle = acc; cx2.globalAlpha = 0.7; }
+                    else { cx2.setLineDash([]); cx2.strokeStyle = txt; cx2.globalAlpha = alpha / 0.12 * 0.12; }
+                    cx2.stroke();
+                }
+                cx2.globalAlpha = 1; cx2.setLineDash([]);
+            }
+
+            var sp = 0, intro = reduce ? 1 : 0, t0 = performance.now(), raf = 0, lastContour = 0;
+            function draw(now) {
+                var t = (now - t0) / 1000;
+                intro = Math.min(1, intro + 0.014);
+                var ie = 1 - Math.pow(1 - intro, 3);
+                mouse.x += (mouse.tx - mouse.x) * 0.06; mouse.y += (mouse.ty - mouse.y) * 0.06;
+                var target = Math.min(1, Math.max(0, window.scrollY / (hero.offsetHeight * 0.85)));
+                sp += (target - sp) * 0.08;
+                var spin = reduce ? 0 : t * 0.18;
+                chip.rotation.y = -0.55 + spin + sp * Math.PI * 1.3 + mouse.x * 0.55 + (1 - ie) * 1.6;
+                chip.rotation.x = 0.82 - sp * 0.4 + mouse.y * 0.28;
+                chip.position.set(anchorX, anchorY + (reduce ? 0 : Math.sin(t * 0.8) * 0.07) + sp * 0.9, 0);
+                chip.scale.setScalar((0.55 + 0.45 * ie) * baseScale * (1 - sp * 0.12));
+                lid.position.y = 0.2 + sp * 0.85;
+                marking.position.y = 0.228 + sp * 0.85;
+                var out = sp * 1.9;
+                for (var i = 0; i < pinBase.length; i++) {
+                    var b = pinBase[i];
+                    dummy.position.set(b.x + b.nx * out, -0.05 - sp * 0.3, b.z + b.nz * out);
+                    dummy.rotation.set(0, b.rot, 0);
+                    dummy.updateMatrix(); pins.setMatrixAt(i, dummy.matrix);
+                }
+                pins.instanceMatrix.needsUpdate = true;
+                dust.rotation.y = reduce ? 0 : t * 0.03; dust.position.set(anchorX * 0.4, anchorY * 0.4, 0);
+                accentLight.position.x = -3.5 + mouse.x * 1.5; accentLight.position.y = 2 - mouse.y * 1.2;
+                renderer.render(scene, camera);
+                if (now - lastContour > 32 || reduce) { drawContours(t); lastContour = now; }
+            }
+            function loop(now) { raf = requestAnimationFrame(loop); draw(now); }
+            function setRunning(on) { if (reduce) return; if (on && !raf) raf = requestAnimationFrame(loop); if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+            new IntersectionObserver(function (e) { setRunning(e[0].isIntersecting && !document.hidden); }).observe(hero);
+            document.addEventListener('visibilitychange', function () { setRunning(!document.hidden); });
+            window.addEventListener('resize', layout);
+            new MutationObserver(function () {
+                accent.set(cssVar('--accent')); accentLight.color.copy(accent); dust.material.color.copy(accent); paintMarking();
+                if (reduce) draw(1500);
+            }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+            layout();
+            if (reduce) draw(1500); else setRunning(true);
+            host.setAttribute('data-webgl', '1');
+        }
+        if (window.THREE) boot(); else window.addEventListener('load', boot);
     })();
     </script>
 </body>
