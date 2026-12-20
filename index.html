@@ -418,6 +418,19 @@
         .loader-bar { height: 2px; background: rgba(128, 128, 128, 0.25); margin: 18px 0; }
         .loader-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
 
+        #chip-stage { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
+        #chip-stage canvas { width: 100%; height: 100%; display: block; }
+        /* ---- cursor ring, card tilt, instrument readouts ---- */
+        .cur { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; font-family: 'SF Mono', 'Cascadia Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; opacity: 0; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s cubic-bezier(0.16, 1, 0.3, 1), margin 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s, opacity 0.3s; }
+        .cur.on { opacity: 1; }
+        .cur.link { width: 58px; height: 58px; margin: -29px 0 0 -29px; background: var(--accent-glow); }
+        .cur.card { width: 88px; height: 88px; margin: -44px 0 0 -44px; background: var(--accent); }
+        .cur span { opacity: 0; transition: opacity 0.2s; }
+        .cur.card span { opacity: 1; }
+        .project-card .project-image { will-change: transform; }
+        .stat-number { font-family: 'SF Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.06em; }
+        .stat::after { content: ''; display: block; height: 8px; margin-top: 14px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), rgba(128, 128, 128, 0.35) var(--p, 0%)); -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 6px); mask-image: repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 6px); }
+        .hero-proof strong { font-variant-numeric: tabular-nums; }
         @media (max-width: 1099px) { .hero-bg canvas.chip-gl { opacity: 0.2; } }
         .hero-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
         .hero-hud { position: absolute; right: clamp(24px, 4vw, 56px); bottom: 28px; z-index: 2; display: none; grid-template-columns: auto; gap: 8px; min-width: 250px; padding: 14px 16px; border: 1px solid rgba(128, 128, 128, 0.28); border-radius: 12px; background: var(--nav-bg-scrolled); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-family: 'SF Mono', 'Cascadia Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; }
@@ -1287,7 +1300,8 @@
                 scrollTrigger: { trigger: stat, start: 'top 85%' },
                 opacity: 1, y: 0, duration: 0.8, delay: index * 0.15, ease: 'power3.out',
                 onComplete: () => {
-                    gsap.to(numberEl, { innerHTML: target, duration: 2, snap: { innerHTML: isFloat ? 0.01 : 1 }, ease: 'power2.out' });
+                    if (window.mbReadout) window.mbReadout(numberEl, isFloat ? target.toFixed(2) : String(target), 1700, function (k) { stat.style.setProperty('--p', (k * 100) + '%'); });
+                    else gsap.to(numberEl, { innerHTML: target, duration: 2, snap: { innerHTML: isFloat ? 0.01 : 1 }, ease: 'power2.out' });
                 }
             });
         });
@@ -1587,21 +1601,32 @@
             var dust = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: accent, size: 0.035, transparent: true, opacity: 0.7 }));
             scene.add(dust);
 
-            var W = 1, H = 1, wide = true, baseScale = 1, anchorX = 0, anchorY = 0, contourX = 0.62;
+            var W = 1, H = 1, SW = 1, SH = 1, wide = true, fly = false, baseScale = 1, anchorX = 0, anchorY = 0, contourX = 0.62;
+            var dockX = 0, dockY = 0, dockScale = 0.5;
+            var stage = document.createElement('div'); stage.id = 'chip-stage'; document.body.appendChild(stage);
             function layout() {
                 W = host.clientWidth; H = host.clientHeight;
-                renderer.setSize(W, H, false);
+                wide = window.innerWidth >= 1100;
+                fly = wide && !reduce;   // desktop: one fixed canvas, the chip travels the whole page
+                var parent = fly ? stage : host;
+                if (renderer.domElement.parentNode !== parent) parent.appendChild(renderer.domElement);
+                SW = fly ? window.innerWidth : W; SH = fly ? window.innerHeight : H;
+                renderer.setSize(SW, SH, false);
                 var dpr = Math.min(window.devicePixelRatio || 1, 2);
                 contour.width = W * dpr; contour.height = H * dpr; cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
-                camera.aspect = W / H; camera.updateProjectionMatrix();
-                wide = W >= 1100;
-                var visH = 2 * 9 * Math.tan(16 * Math.PI / 180), visW = visH * camera.aspect, ppu = W / visW;
+                camera.aspect = SW / SH; camera.updateProjectionMatrix();
+                var visH = 2 * 9 * Math.tan(16 * Math.PI / 180), visW = visH * camera.aspect, ppu = SW / visW;
                 if (wide) {
-                    // Fit the chip into the free space to the right of the text column.
-                    var padL = Math.max(48, Math.min(130, window.innerWidth * 0.07)), textRight = padL + 620, region = W - textRight - 24;
-                    baseScale = Math.min(1, region * 0.92 / (3.5 * ppu));
-                    anchorX = ((textRight + region / 2) / W - 0.5) * visW; anchorY = 0;
-                    contourX = (textRight + region / 2) / W;
+                    // Hero: fit the chip into the free space right of the text column.
+                    var padL = Math.max(48, Math.min(130, window.innerWidth * 0.07)), textRight = padL + 620, region = SW - textRight - 24;
+                    baseScale = Math.min(1, region * 0.92 / (3.5 * ppu)) * 0.92;
+                    anchorX = ((textRight + region / 2) / SW - 0.5) * visW; anchorY = visH * 0.03;
+                    contourX = (textRight + region / 2) / SW;
+                    // Dock: a small companion in the bottom-right corner for the rest of the page.
+                    var dockPx = 170;
+                    dockScale = dockPx / (3.5 * ppu);
+                    dockX = ((SW - 78 - dockPx / 2) / SW - 0.5) * visW;
+                    dockY = -((SH - 84 - dockPx / 2) / SH - 0.5) * visH;
                 } else { baseScale = Math.min(0.85, visW / 3.4); anchorX = 0; anchorY = visH * 0.26; contourX = 0.5; }
                 if (reduce) draw(1500);
             }
@@ -1633,49 +1658,175 @@
                 cx2.globalAlpha = 1; cx2.setLineDash([]);
             }
 
+            // Pose per section: the chip re-poses itself as you move down the page.
+            var POSES = {
+                hero:       { ry: 0,    rx: 0.82, ex: 0,    sc: 1,   spin: 1 },
+                about:      { ry: 0.5,  rx: 0.72, ex: 0,    sc: 1,   spin: 0.6 },
+                experience: { ry: 0.9,  rx: 0.55, ex: 0.8,  sc: 0.72, spin: 0.25 },
+                projects:   { ry: 0,    rx: 1.38, ex: 0,    sc: 1,   spin: 0.15 },
+                skills:     { ry: 0,    rx: 0.75, ex: 0.45, sc: 1,   spin: 1.6 },
+                contact:    { ry: 0.2,  rx: 0.6,  ex: 0,    sc: 1.2, spin: 0.5 }
+            };
+            var SECTION_IDS = ['about', 'experience', 'projects', 'skills', 'contact'];
+            var cur = { ry: 0, rx: 0.82, ex: 0, sc: 1, spin: 1 }, activeKey = 'hero', spinAngle = 0, lastNow = 0;
+            var secEls = SECTION_IDS.map(function (id) { return document.getElementById(id); });
+            function pickSection() {
+                if (window.scrollY < hero.offsetHeight * 0.45) return 'hero';
+                var key = 'hero', line = window.innerHeight * 0.5;
+                for (var i = 0; i < secEls.length; i++) { if (secEls[i] && secEls[i].getBoundingClientRect().top <= line) key = SECTION_IDS[i]; }
+                return key;
+            }
+            function lerp(a, b, k) { return a + (b - a) * k; }
             var sp = 0, intro = reduce ? 1 : 0, t0 = performance.now(), raf = 0, lastContour = 0;
             function draw(now) {
-                var t = (now - t0) / 1000;
+                var t = (now - t0) / 1000, dt = Math.min(0.05, Math.max(0, (now - (lastNow || now)) / 1000)); lastNow = now;
                 intro = Math.min(1, intro + 0.014);
                 var ie = 1 - Math.pow(1 - intro, 3);
                 mouse.x += (mouse.tx - mouse.x) * 0.06; mouse.y += (mouse.ty - mouse.y) * 0.06;
-                var target = Math.min(1, Math.max(0, window.scrollY / (hero.offsetHeight * 0.85)));
+                var sy = window.scrollY, heroH = hero.offsetHeight;
+                var target = Math.min(1, Math.max(0, sy / (heroH * 0.85)));
                 sp += (target - sp) * 0.08;
-                var spin = reduce ? 0 : t * 0.18;
-                chip.rotation.y = -0.55 + spin + sp * Math.PI * 1.3 + mouse.x * 0.55 + (1 - ie) * 1.6;
-                chip.rotation.x = 0.82 - sp * 0.4 + mouse.y * 0.28;
-                chip.position.set(anchorX, anchorY + (reduce ? 0 : Math.sin(t * 0.8) * 0.07) + sp * 0.9, 0);
-                chip.scale.setScalar((0.55 + 0.45 * ie) * baseScale * (1 - sp * 0.12));
-                lid.position.y = 0.2 + sp * 0.85;
-                marking.position.y = 0.228 + sp * 0.85;
-                var out = sp * 1.9;
+
+                var tb = 0, ex = sp, rotY, rotX, px = anchorX, py = anchorY, sc = baseScale * (1 - sp * 0.12);
+                spinAngle += reduce ? 0 : dt * 0.18 * (fly ? cur.spin : 1);
+                if (fly) {
+                    activeKey = pickSection();
+                    var pose = POSES[activeKey], k = reduce ? 1 : 0.055;
+                    cur.ry = lerp(cur.ry, pose.ry, k); cur.rx = lerp(cur.rx, pose.rx, k); cur.ex = lerp(cur.ex, pose.ex, k);
+                    cur.sc = lerp(cur.sc, pose.sc, k); cur.spin = lerp(cur.spin, pose.spin, k);
+                    var raw = Math.min(1, Math.max(0, sy / (heroH * 0.7)));
+                    tb = raw * raw * (3 - 2 * raw);
+                    ex = cur.ex + Math.sin(tb * Math.PI) * 0.45;   // a little burst as it flies to the dock
+                    px = lerp(anchorX, dockX, tb); py = lerp(anchorY, dockY, tb);
+                    sc = lerp(baseScale, dockScale * cur.sc, tb);
+                    rotY = -0.55 + spinAngle + cur.ry + tb * Math.PI * 1.2 + mouse.x * 0.55 * (1 - tb * 0.5) + (1 - ie) * 1.6;
+                    rotX = lerp(0.82, cur.rx, tb) + mouse.y * 0.28 * (1 - tb * 0.5);
+                } else {
+                    rotY = -0.55 + spinAngle + sp * Math.PI * 1.3 + mouse.x * 0.55 + (1 - ie) * 1.6;
+                    rotX = 0.82 - sp * 0.4 + mouse.y * 0.28;
+                    py += sp * 0.9;
+                }
+                chip.rotation.y = rotY; chip.rotation.x = rotX;
+                chip.position.set(px, py + (reduce ? 0 : Math.sin(t * 0.8) * 0.07), 0);
+                chip.scale.setScalar((0.55 + 0.45 * ie) * sc);
+                lid.position.y = 0.2 + ex * 0.85;
+                marking.position.y = 0.228 + ex * 0.85;
+                var out = ex * 1.9;
                 for (var i = 0; i < pinBase.length; i++) {
                     var b = pinBase[i];
-                    dummy.position.set(b.x + b.nx * out, -0.05 - sp * 0.3, b.z + b.nz * out);
+                    dummy.position.set(b.x + b.nx * out, -0.05 - ex * 0.3, b.z + b.nz * out);
                     dummy.rotation.set(0, b.rot, 0);
                     dummy.updateMatrix(); pins.setMatrixAt(i, dummy.matrix);
                 }
                 pins.instanceMatrix.needsUpdate = true;
-                dust.rotation.y = reduce ? 0 : t * 0.03; dust.position.set(anchorX * 0.4, anchorY * 0.4, 0);
+                dust.rotation.y = reduce ? 0 : t * 0.03; dust.position.set(anchorX * 0.4 * (1 - tb), anchorY * 0.4, 0); dust.material.opacity = 0.7 * (1 - tb);
                 accentLight.position.x = -3.5 + mouse.x * 1.5; accentLight.position.y = 2 - mouse.y * 1.2;
+                accentLight.intensity = 1.6 + (activeKey === 'contact' ? 1.2 : 0);
                 renderer.render(scene, camera);
-                if (now - lastContour > 32 || reduce) { drawContours(t); lastContour = now; }
+                if ((now - lastContour > 32 || reduce) && sy < heroH * 1.1) { drawContours(t); lastContour = now; }
             }
+            var heroVisible = true;
             function loop(now) { raf = requestAnimationFrame(loop); draw(now); }
-            function setRunning(on) { if (reduce) return; if (on && !raf) raf = requestAnimationFrame(loop); if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } }
+            function setRunning(on) { if (reduce) return; if (on && !raf) { lastNow = 0; raf = requestAnimationFrame(loop); } if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } }
+            function refreshRunning() { setRunning(!document.hidden && (fly || heroVisible)); }
 
-            new IntersectionObserver(function (e) { setRunning(e[0].isIntersecting && !document.hidden); }).observe(hero);
-            document.addEventListener('visibilitychange', function () { setRunning(!document.hidden); });
-            window.addEventListener('resize', layout);
+            new IntersectionObserver(function (e) { heroVisible = e[0].isIntersecting; refreshRunning(); }).observe(hero);
+            document.addEventListener('visibilitychange', refreshRunning);
+            window.addEventListener('resize', function () { layout(); refreshRunning(); });
             new MutationObserver(function () {
                 accent.set(cssVar('--accent')); accentLight.color.copy(accent); dust.material.color.copy(accent); paintMarking();
                 if (reduce) draw(1500);
             }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
             layout();
-            if (reduce) draw(1500); else setRunning(true);
+            if (reduce) draw(1500); else refreshRunning();
             host.setAttribute('data-webgl', '1');
         }
         if (window.THREE) boot(); else window.addEventListener('load', boot);
+    })();
+    </script>
+    <script>
+    /* Instrument-style readouts, cursor ring, and velocity tilt on project images. */
+    (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+        // Digits scramble and lock in left to right; non-digits stay put.
+        window.mbReadout = function (el, finalText, dur, onProg) {
+            if (reduce) { el.textContent = finalText; if (onProg) onProg(1); return; }
+            var n = finalText.length, start = performance.now(), last = 0;
+            (function frame(now) {
+                var k = Math.min(1, (now - start) / dur);
+                if (now - last > 40 || k === 1) {
+                    last = now; var out = '';
+                    for (var i = 0; i < n; i++) {
+                        var c = finalText.charAt(i);
+                        if (!/\d/.test(c) || k >= 0.25 + 0.75 * (i / n)) out += c; else out += Math.floor(Math.random() * 10);
+                    }
+                    el.textContent = out;
+                }
+                if (onProg) onProg(1 - Math.pow(1 - k, 3));
+                if (k < 1) requestAnimationFrame(frame);
+            })(start);
+        };
+
+        // Hero proof numbers tick up once the intro (and loader) has played.
+        if (!reduce && window.gsap) {
+            var strongs = document.querySelectorAll('.hero-proof strong');
+            var finals = [];
+            Array.prototype.forEach.call(strongs, function (s) { finals.push(s.textContent); s.textContent = s.textContent.replace(/\d/g, '0'); });
+            gsap.delayedCall(1.3, function () {
+                Array.prototype.forEach.call(strongs, function (s, i) { setTimeout(function () { window.mbReadout(s, finals[i], 1300); }, i * 180); });
+            });
+        }
+
+        if (!fine || reduce) return;
+
+        // Cursor ring: follows with ease, swells over links, becomes an Open/Close pill over project cards.
+        var cur = document.createElement('div'); cur.className = 'cur'; cur.innerHTML = '<span>Open</span>';
+        document.body.appendChild(cur);
+        var label = cur.firstChild, cx = -100, cy = -100, tx = -100, ty = -100, shown = false;
+        window.addEventListener('pointermove', function (e) { tx = e.clientX; ty = e.clientY; if (!shown) { shown = true; cx = tx; cy = ty; cur.classList.add('on'); } }, { passive: true });
+        document.addEventListener('pointerleave', function () { cur.classList.remove('on'); shown = false; });
+        document.addEventListener('pointerover', function (e) {
+            var card = e.target.closest && e.target.closest('.project-card');
+            var link = e.target.closest && e.target.closest('a, button, .theme-toggle');
+            if (card && !link) { label.textContent = card.classList.contains('expanded') ? 'Close' : 'Open'; cur.classList.add('card'); cur.classList.remove('link'); }
+            else { cur.classList.remove('card'); cur.classList.toggle('link', !!link); }
+        });
+        document.addEventListener('click', function () {
+            var c = document.querySelector('.project-card:hover');
+            if (c) setTimeout(function () { label.textContent = c.classList.contains('expanded') ? 'Close' : 'Open'; }, 30);
+        });
+        (function follow() { cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2; cur.style.transform = 'translate3d(' + cx + 'px,' + cy + 'px,0)'; requestAnimationFrame(follow); })();
+
+        // Velocity tilt: project images lean into the pointer's motion and settle back.
+        var cards = Array.prototype.slice.call(document.querySelectorAll('.project-card')), state = [];
+        var lastX = 0, lastY = 0, vx = 0, vy = 0, active = null, running = false;
+        cards.forEach(function (card, i) {
+            var img = card.querySelector('.project-image'); if (!img) return;
+            var st = { card: card, img: img, rx: 0, ry: 0, tx: 0, ty: 0, hot: false };
+            state.push(st);
+            card.addEventListener('pointerenter', function (e) { st.hot = true; active = st; lastX = e.clientX; lastY = e.clientY; kick(); });
+            card.addEventListener('pointerleave', function () { st.hot = false; st.tx = 0; st.ty = 0; kick(); });
+            card.addEventListener('pointermove', function (e) {
+                var r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+                vx = vx * 0.6 + (e.clientX - lastX) * 0.4; vy = vy * 0.6 + (e.clientY - lastY) * 0.4; lastX = e.clientX; lastY = e.clientY;
+                var clamp = function (v, m) { return Math.max(-m, Math.min(m, v)); };
+                st.ty = clamp(vx * 0.45, 7) + px * 5; st.tx = -(clamp(vy * 0.45, 7) + py * 5);
+                kick();
+            }, { passive: true });
+        });
+        function kick() { if (!running) { running = true; requestAnimationFrame(tick); } }
+        function tick() {
+            var busy = false;
+            state.forEach(function (st) {
+                st.rx += (st.tx - st.rx) * 0.12; st.ry += (st.ty - st.ry) * 0.12;
+                if (st.hot) { st.tx *= 0.9; st.ty *= 0.9; }   // motion-driven tilt decays when the pointer rests
+                if (Math.abs(st.rx) > 0.02 || Math.abs(st.ry) > 0.02 || st.hot) { busy = true; st.img.style.transform = 'perspective(900px) rotateX(' + st.rx.toFixed(2) + 'deg) rotateY(' + st.ry.toFixed(2) + 'deg)'; }
+                else if (st.img.style.transform) { st.img.style.transform = ''; }
+            });
+            if (busy) requestAnimationFrame(tick); else running = false;
+        }
     })();
     </script>
 </body>
