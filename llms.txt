@@ -2,7 +2,7 @@
 
 > Software and systems engineer working in embedded C/C++, Python test automation and medical device verification and validation. B.S. Computer Science (Honors, GPA 3.83), University of the Pacific, Dec 2025.
 
-Open to software, systems, verification/test and embedded roles in California, Houston, remote or with relocation, contract or full-time. Work-authorized in the U.S. on F-1 OPT, STEM extension eligible.
+Open to entry-level and new grad roles (embedded software, firmware, test automation, software test, verification and validation, software and systems engineering) in California, Houston, remote or with relocation, contract or full-time. Work-authorized in the U.S. on F-1 OPT, STEM extension eligible.
 
 ## Experience
 
