@@ -420,13 +420,7 @@
 
         #chip-stage { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
         #chip-stage canvas { width: 100%; height: 100%; display: block; }
-        /* ---- cursor ring, card tilt, instrument readouts ---- */
-        .cur { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; font-family: 'SF Mono', 'Cascadia Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; opacity: 0; transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s cubic-bezier(0.16, 1, 0.3, 1), margin 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s, opacity 0.3s; }
-        .cur.on { opacity: 1; }
-        .cur.link { width: 58px; height: 58px; margin: -29px 0 0 -29px; background: var(--accent-glow); }
-        .cur.card { width: 88px; height: 88px; margin: -44px 0 0 -44px; background: var(--accent); }
-        .cur span { opacity: 0; transition: opacity 0.2s; }
-        .cur.card span { opacity: 1; }
+        /* ---- card tilt, instrument readouts ---- */
         .project-card .project-image { will-change: transform; }
         .stat-number { font-family: 'SF Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.06em; }
         .stat::after { content: ''; display: block; height: 8px; margin-top: 14px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), rgba(128, 128, 128, 0.35) var(--p, 0%)); -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 6px); mask-image: repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 6px); }
@@ -1745,7 +1739,7 @@
     })();
     </script>
     <script>
-    /* Instrument-style readouts, cursor ring, and velocity tilt on project images. */
+    /* Instrument-style readouts and velocity tilt on project images. */
     (function () {
         var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -1780,24 +1774,6 @@
         }
 
         if (!fine || reduce) return;
-
-        // Cursor ring: follows with ease, swells over links, becomes an Open/Close pill over project cards.
-        var cur = document.createElement('div'); cur.className = 'cur'; cur.innerHTML = '<span>Open</span>';
-        document.body.appendChild(cur);
-        var label = cur.firstChild, cx = -100, cy = -100, tx = -100, ty = -100, shown = false;
-        window.addEventListener('pointermove', function (e) { tx = e.clientX; ty = e.clientY; if (!shown) { shown = true; cx = tx; cy = ty; cur.classList.add('on'); } }, { passive: true });
-        document.addEventListener('pointerleave', function () { cur.classList.remove('on'); shown = false; });
-        document.addEventListener('pointerover', function (e) {
-            var card = e.target.closest && e.target.closest('.project-card');
-            var link = e.target.closest && e.target.closest('a, button, .theme-toggle');
-            if (card && !link) { label.textContent = card.classList.contains('expanded') ? 'Close' : 'Open'; cur.classList.add('card'); cur.classList.remove('link'); }
-            else { cur.classList.remove('card'); cur.classList.toggle('link', !!link); }
-        });
-        document.addEventListener('click', function () {
-            var c = document.querySelector('.project-card:hover');
-            if (c) setTimeout(function () { label.textContent = c.classList.contains('expanded') ? 'Close' : 'Open'; }, 30);
-        });
-        (function follow() { cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2; cur.style.transform = 'translate3d(' + cx + 'px,' + cy + 'px,0)'; requestAnimationFrame(follow); })();
 
         // Velocity tilt: project images lean into the pointer's motion and settle back.
         var cards = Array.prototype.slice.call(document.querySelectorAll('.project-card')), state = [];
