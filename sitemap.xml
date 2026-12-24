@@ -2,13 +2,16 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://moizambique.github.io/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image><image:loc>https://moizambique.github.io/profile.jpg</image:loc></image:image>
     <image:image><image:loc>https://moizambique.github.io/fixture.jpeg</image:loc></image:image>
     <image:image><image:loc>https://moizambique.github.io/relay.jpg</image:loc></image:image>
     <image:image><image:loc>https://moizambique.github.io/arduino.jpg</image:loc></image:image>
+    <image:image><image:loc>https://moizambique.github.io/pump-emulation.jpg</image:loc></image:image>
+    <image:image><image:loc>https://moizambique.github.io/pump-traceability.jpg</image:loc></image:image>
+    <image:image><image:loc>https://moizambique.github.io/fwupdate-powercut.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://moizambique.github.io/resume.pdf</loc>

@@ -1,0 +1,22 @@
+# Muhammad Moiz Bukhari
+
+> Software and systems engineer working in embedded C/C++, Python test automation and medical device verification and validation. B.S. Computer Science (Honors, GPA 3.83), University of the Pacific, Dec 2025.
+
+Open to software, systems, verification/test and embedded roles in California, Houston, remote or with relocation, contract or full-time. Work-authorized in the U.S. on F-1 OPT, STEM extension eligible.
+
+## Experience
+
+- TWM Wholesale, Software Engineer (May 2026 to Oct 2026): built a full-stack platform and 10+ automation scripts for inventory, procurement and supplier workflows.
+- Abbott Laboratories, Systems Engineering Co-op (Jan 2025 to Aug 2025): designed an Arduino-based power automation system for 72-hour unattended endurance testing and ran V&V protocols on a Class III cardiac device program.
+
+## Projects
+
+- [Infusion Pump Controller, simulated V&V](https://github.com/moizambique/infusion-pump-vv): C++17 firmware with 15 requirements traced to 104 automated tests, also run on an emulated STM32F4. An educational simulation, not a real medical device.
+- [Fail-Safe Firmware Update, simulated V&V](https://github.com/moizambique/firmware-update-vv): A/B bootloader verified by cutting power at every flash operation. An educational simulation, not a real medical device.
+
+## Links
+
+- [Portfolio](https://moizambique.github.io/)
+- [Resume (PDF)](https://moizambique.github.io/resume.pdf)
+- [GitHub](https://github.com/moizambique)
+- [LinkedIn](https://www.linkedin.com/in/moizambique/)
